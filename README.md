@@ -156,6 +156,7 @@ Vercel project:
 - Env: VITE_API_URL → Render server URL
 
 ### Server → Render (server.yml)
+https://fisher-records-1.onrender.com
 
 - Triggers on push/PR to main/master
 - Steps: checkout, Node 20, cache npm, npm ci, smoke start (best‑effort)

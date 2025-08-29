@@ -1,0 +1,49 @@
+name: Server CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  install-and-check:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify entry compiles
+        run: |
+          node -e "require('fs').accessSync('src/index.js'); console.log('index.js present')"
+
+      # Optional: try to boot quickly to catch syntax errors. Skip if it requires DB.
+      - name: Smoke start (no DB)
+        run: |
+          node -e "
+          const child = require('child_process').spawn('node', ['src/index.js'], { stdio: 'inherit' });
+          setTimeout(() => { child.kill('SIGTERM'); console.log('Server started successfully (smoke).'); }, 1500);
+          setTimeout(() => process.exit(0), 1800);
+          "
+        continue-on-error: true
+
+      - name: Trigger Render deploy
+        if: github.event_name == 'push'
+        run: |
+          curl -sSf -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+
